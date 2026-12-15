@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rosa — punkt rosy i skropliny na szybie</title>
+  <meta name="description" content="Policz punkt rosy i sprawdź, czy na szybie osiądzie woda. Działa offline, pomiary zostają w przeglądarce.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e7f0ee">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101816">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6e68'/%3E%3Ccircle cx='16' cy='13' r='5' fill='%23e7f6f4'/%3E%3Cpath d='M16 18c4 0 7 3 7 6v1H9v-1c0-3 3-6 7-6z' fill='%23e7f6f4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Dom</p>
+      <h1>Rosa</h1>
+      <p class="lede">Punkt rosy i ryzyko skroplin na szybie. Wpisz temperaturę pokoju, wilgotność i chłód szkła. Liczy w przeglądarce, bez sieci.</p>
+    </header>
+
+    <form id="form" novalidate>
+      <div class="fields">
+        <div class="field">
+          <label for="t-air">Temperatura powietrza</label>
+          <div class="input">
+            <input id="t-air" name="tAir" type="number" inputmode="decimal" step="0.1" min="-30" max="50" value="21" required>
+            <span aria-hidden="true">°C</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rh">Wilgotność względna</label>
+          <div class="input">
+            <input id="rh" name="rh" type="number" inputmode="decimal" step="1" min="1" max="100" value="55" required>
+            <span aria-hidden="true">%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="t-surf">Temperatura szyby</label>
+          <div class="input">
+            <input id="t-surf" name="tSurf" type="number" inputmode="decimal" step="0.1" min="-30" max="50" value="12" required>
+            <span aria-hidden="true">°C</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets" role="group" aria-label="Przykładowe warunki">
+        <button type="button" data-preset="salon">Salon zimą</button>
+        <button type="button" data-preset="sypialnia">Sypialnia</button>
+        <button type="button" data-preset="prysznic">Po prysznicu</button>
+        <button type="button" data-preset="gotowanie">Gotowanie</button>
+      </div>
+
+      <p id="error" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Przelicz</button>
+    </form>
+
+    <section id="result" class="result" aria-live="polite">
+      <h2 id="verdict">—</h2>
+      <p id="summary" class="summary"></p>
+
+      <div class="scale" id="scale">
+        <div class="scale-track" aria-hidden="true">
+          <span class="mark air" id="mark-air"></span>
+          <span class="mark glass" id="mark-glass"></span>
+          <span class="mark dew" id="mark-dew"></span>
+        </div>
+        <ul class="legend">
+          <li><span class="swatch air"></span> Powietrze <strong id="leg-air">—</strong></li>
+          <li><span class="swatch glass"></span> Szyba <strong id="leg-glass">—</strong></li>
+          <li><span class="swatch dew"></span> Rosa <strong id="leg-dew">—</strong></li>
+        </ul>
+      </div>
+
+      <dl class="metrics">
+        <div>
+          <dt>Punkt rosy</dt>
+          <dd id="m-dew">—</dd>
+        </div>
+        <div>
+          <dt>Zapas szyby</dt>
+          <dd id="m-margin">—</dd>
+        </div>
+        <div>
+          <dt>Woda w powietrzu</dt>
+          <dd id="m-ah">—</dd>
+        </div>
+        <div>
+          <dt>Wilgotność przy szybie</dt>
+          <dd id="m-srh">—</dd>
+        </div>
+        <div>
+          <dt>Maks. RH bez skroplin</dt>
+          <dd id="m-max">—</dd>
+        </div>
+        <div>
+          <dt>Po spadku RH o 10 pp</dt>
+          <dd id="m-drop">—</dd>
+        </div>
+      </dl>
+
+      <ul id="advice" class="advice"></ul>
+    </section>
+
+    <section class="save-block">
+      <h2>Zapisane pomiary</h2>
+      <p class="hint">Zostają tylko w tej przeglądarce. Nic nie jest wysyłane.</p>
+      <div class="save-row">
+        <div class="field grow">
+          <label for="room">Nazwa miejsca</label>
+          <input id="room" name="room" type="text" maxlength="40" placeholder="np. sypialnia, okno od północy" autocomplete="off">
+        </div>
+        <button type="button" id="save" class="primary">Zapisz</button>
+      </div>
+      <ul id="rooms" class="rooms"></ul>
+    </section>
+
+    <details class="note">
+      <summary>Jak to jest liczone</summary>
+      <p>Punkt rosy ze wzoru Magnusa (współczynniki 17,625 i 243,04). Skropliny pojawiają się, gdy szyba jest chłodniejsza od punktu rosy albo wilgotność przy szkle dochodzi do 100%. Próg 80% przy powierzchni to umowna granica, powyżej której dłużej trzyma się wilgoć sprzyjająca pleśni.</p>
+      <p>Szybę zmierz termometrem na szkle od strony pokoju. Bez termometru: jeśli już widać parę, szkło jest na punkcie rosy albo poniżej. Zimą szyba bywa o 5–12°C chłodniejsza niż powietrze w pokoju.</p>
+      <p>To szacunek fizyczny, nie ekspertyza budowlana.</p>
+    </details>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
